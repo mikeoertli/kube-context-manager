@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.11.0 — Work in progress
+## 0.12.0 — 2026-12-08
+
+- Select the preferred local context when initializing a shell instead of
+  unconditionally clearing it. Clear inherited remote state even if settings or
+  discovery fail, and report why a local default could not be selected.
+
+## 0.11.0 — 2026-10-27
 
 - Add `kcm copy` (`kcm cp`) and `kcm paste` to transfer a shell selection via
   the clipboard, including a command usable with literal terminal paste.

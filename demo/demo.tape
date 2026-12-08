@@ -24,6 +24,8 @@ Wait+Screen /normal default: 8 hours/
 Sleep 300ms
 Show
 Sleep 2s
+Type "# New shells select the default local context"
+Enter
 Type "kcm list"
 Enter
 Sleep 3s

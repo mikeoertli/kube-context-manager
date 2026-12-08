@@ -142,6 +142,7 @@ def main():
             targets.append((str(pathlib.Path(args.bash).resolve()), "bash"))
         if not args.only_picker:
             for executable, kind in targets:
+                check_startup(executable, kind, binary, base)
                 for mode, enter in [("emacs", b"\r"), ("emacs", b"\n"), ("vi", b"\r")]:
                     check(executable, kind, binary, settings, base, mode, enter)
                 check_isolation(executable, kind, binary, settings, base, root)
@@ -156,6 +157,49 @@ def main():
                 check_rename(executable, kind, binary, settings, base, root)
         if not args.bash and not args.only_picker:
             print("SKIP bash PTY tests: supply --bash /path/to/bash (4.4+)")
+
+
+def check_startup(executable, kind, binary, base):
+    runtime = base / (kind + "-startup")
+    root = runtime / "kube"
+    root.mkdir(parents=True)
+    settings = runtime / "settings.toml"
+    settings.write_text("kube_root = " + json.dumps(str(root)) + "\nauto_revert_local = false\n")
+    def config(name, server):
+        return json.dumps({"apiVersion": "v1", "kind": "Config",
+            "clusters": [{"name": "cluster", "cluster": {"server": server}}],
+            "contexts": [{"name": name, "context": {"cluster": "cluster"}}],
+            "current-context": name})
+    local = root / "config"
+    local.write_text(config("local-lab", "https://localhost:6443"))
+    (root / "other-local").write_text(config("aaa-local", "https://127.0.0.1:6443"))
+    (root / "prod").mkdir()
+    (root / "prod" / "config").write_text(config("remote", "https://prod.invalid"))
+    original = local.read_bytes()
+    shell = Shell(executable, kind, binary, settings)
+    state = runtime / "state"
+    snapshot = "printf '%s|%s|%s|%s|%s|%s' \"$KCM_PROFILE\" \"${KCM_CONTEXT:-}\" \"$KUBECONFIG\" \"${KCM_EXPIRES_AT:-}\" \"${KCM_HISTORY:-}\" \"$KCM_PROMPT_TEXT_local\""
+    try:
+        shell.command(snapshot + " > " + shlex.quote(str(state)))
+        expected = "local|local-lab|" + str(local) + "|||🏠 local · local-lab"
+        assert state.read_text() == expected, "New shell did not select default local config"
+        shell.command("kcm prod --context remote")
+        child = 'eval "$(' + shlex.quote(str(binary)) + ' init ' + kind + ')"; ' + snapshot
+        shell.command(shlex.quote(executable) + " -c " + shlex.quote(child) + " > " + shlex.quote(str(state)))
+        assert state.read_text() == expected, "Child shell retained parent selection/history"
+        shell.command('eval "$(' + shlex.quote(str(binary)) + ' init ' + kind + ')"')
+        shell.command(snapshot + " > " + shlex.quote(str(state)))
+        assert state.read_text() == expected, "Reloading integration cleared the default context"
+        assert local.read_bytes() == original, "Initialization rewrote local config"
+        settings.write_text("invalid = [\n")
+        shell.command("export KCM_PROFILE=prod KCM_CONTEXT=remote KCM_FILE=/remote KUBECONFIG=/remote KCM_EXPIRES_AT=9999999999")
+        output = shell.command('eval "$(' + shlex.quote(str(binary)) + ' init ' + kind + ')"')
+        assert "could not select the default local context" in output, output
+        shell.command("printf '%s|%s|%s' \"$KCM_PROFILE\" \"${KCM_CONTEXT:-}\" \"$KUBECONFIG\" > " + shlex.quote(str(state)))
+        assert state.read_text() == "local||/dev/null", "Failed init retained production selection"
+        print("PASS", kind, "default local startup, config preference, expiry opt-out independence, child reset, reinit, invalid settings")
+    finally:
+        shell.close()
 
 
 def check_import(executable, binary, settings, base, root, fzf):

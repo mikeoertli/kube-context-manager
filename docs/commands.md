@@ -482,7 +482,7 @@ Global Flags:
 ## `kcm init`
 
 ```text
-Initialize shell-local selection and expiry hooks, plus kcmkubectl, kcmhelm, and kcmk9s functions that pass the selected context to their client. Standard client commands, aliases, and functions are preserved. Source this output in your shell startup file.
+Initialize with the preferred local context (file named config, then stable name/path order), clearing inherited selection and history. Invalid settings/discovery leave local unselected with a diagnostic. Startup selection is independent of auto_revert_local. Install expiry hooks, plus kcmkubectl, kcmhelm, and kcmk9s functions that pass the selected context to their client. Standard client commands, aliases, and functions are preserved. Source this output in your shell startup file.
 
 Usage:
   kcm init <zsh|bash> [flags]

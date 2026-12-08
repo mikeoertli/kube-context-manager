@@ -1,6 +1,4 @@
-# A fresh shell always starts local, even when its parent is in production.
-export KCM_PROFILE=local KUBECONFIG=/dev/null
-unset KCM_CONTEXT KCM_FILE KCM_EXPIRES_AT KCM_PREVIOUS_CONTEXT KCM_PREVIOUS_FILE KCM_PREVIOUS_PROFILE KCM_HISTORY
+# shellInit has reset inherited state and selected the default local context.
 if [ -n "${ZSH_VERSION:-}" ]; then zmodload zsh/datetime; fi
 
 # Starship's env_var modules need no subprocesses. Keep only the active slot

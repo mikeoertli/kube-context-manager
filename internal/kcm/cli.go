@@ -337,7 +337,7 @@ func newCommand(version string, shell bool) *cobra.Command {
 		return nil
 	}})
 	root.AddCommand(settings)
-	root.AddCommand(&cobra.Command{Use: "init <zsh|bash>", Short: "Print shell integration (source it in your startup file)", Long: "Initialize shell-local selection and expiry hooks, plus kcmkubectl, kcmhelm, and kcmk9s functions that pass the selected context to their client. Standard client commands, aliases, and functions are preserved. Source this output in your shell startup file.", Args: cobra.ExactArgs(1), ValidArgs: []string{"zsh", "bash"}, Example: "  eval \"$(kcm init zsh)\"\n  eval \"$(kcm init bash)\"", RunE: func(cmd *cobra.Command, args []string) error {
+	root.AddCommand(&cobra.Command{Use: "init <zsh|bash>", Short: "Print shell integration (source it in your startup file)", Long: "Initialize with the preferred local context (file named config, then stable name/path order), clearing inherited selection and history. Invalid settings/discovery leave local unselected with a diagnostic. Startup selection is independent of auto_revert_local. Install expiry hooks, plus kcmkubectl, kcmhelm, and kcmk9s functions that pass the selected context to their client. Standard client commands, aliases, and functions are preserved. Source this output in your shell startup file.", Args: cobra.ExactArgs(1), ValidArgs: []string{"zsh", "bash"}, Example: "  eval \"$(kcm init zsh)\"\n  eval \"$(kcm init bash)\"", RunE: func(cmd *cobra.Command, args []string) error {
 		p, e := expandPath(path)
 		if e != nil {
 			return e

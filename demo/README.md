@@ -48,7 +48,8 @@ experimental VHS fork, or subtitle-rendering dependency is needed.
 
 The sequence shows:
 
-1. Profiles and their discovered contexts with `kcm list`.
+1. A new shell selecting its default local context, and discovered profiles
+   and contexts with `kcm list`.
 2. Profile selection followed directly by context selection.
 3. Namespace selection and shared namespace status.
 4. Production expiry cancelling a submitted command and automatically restoring

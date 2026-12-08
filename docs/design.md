@@ -50,7 +50,11 @@ command output, client output, or completion results.
 
 ## Timeout lifecycle
 
-1. A new interactive shell starts in local with no selection.
+1. A new shell clears inherited selection, deadlines, and history, then selects
+   the preferred local context using the same resolver as reset and expiry.
+   Startup ignores `auto_revert_local` and applies the local timeout settings.
+   Missing local configs leave it unselected; invalid settings/discovery report
+   an error and leave `KUBECONFIG=/dev/null`, never inherited production state.
 2. Selecting a timed context sets an absolute Unix timestamp in
    `KCM_EXPIRES_AT`.
 3. Context changes retain an earlier unexpired deadline if the newly selected

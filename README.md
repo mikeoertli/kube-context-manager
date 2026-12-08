@@ -67,8 +67,11 @@ cannot change its parent shell's environment variables.
 
 Evaluating the integration:
 
-- Starts the shell in `local`, clears its context and timeout, and sets
-  `KUBECONFIG=/dev/null` until you select a context.
+- Starts the shell in `local` and selects its default local context: prefer the
+  file named `config`, then the first context in stable name/path order. Clears
+  inherited remote selection and history, and applies the local timeout
+  (normally disabled). If no eligible local context exists or discovery fails,
+  leaves `KUBECONFIG=/dev/null`; configuration errors produce a diagnostic.
 - Defines a `kcm` shell function so profile/context changes, `clear`, and `renew`
   can update this shell's environment.
 - Defines `kcmkubectl`, `kcmhelm`, and `kcmk9s` to pass the selected context to
@@ -80,7 +83,9 @@ Evaluating the integration:
 
 It does not install tab completion. Running `kcm init zsh` without `eval` only
 displays the code; it does not initialize the shell or edit your startup file.
-Evaluating it again resets that shell to `local` with no context selected.
+Evaluating it again selects the default local context and clears shell history.
+This startup selection is independent of `auto_revert_local`, which controls
+automatic selection after expiry only.
 
 Standalone commands such as `kcm list`, `kcm install`, and `kcm settings init`
 can run without shell integration. Profile/context switching and interactive
@@ -111,14 +116,16 @@ kcm status                   # profile, context, namespace, expiry
 kcm profile local            # explicitly leave production
 ```
 
-Every new shell starts in `local`, including a new interactive child shell.
+Every new shell starts in `local` with its preferred local context selected,
+including a new interactive child shell; production state is never inherited.
 `kcm profile` opens the profile picker followed by that profile's context picker.
 Both selections apply together. Cancelling either picker, selecting an empty
 profile, or encountering an error leaves the shell unchanged. The new selection
 starts the profile's configured timeout and remembers the previous selection.
 
 `kcm profile NAME` clears the context and timeout without opening a picker.
-**Choose a context before using a client.** Plain `kcm` continues to select a
+Use `kcm reset` to return to local with its default context selected.
+**Choose a context before using a client after a profile-only change.** Plain `kcm` continues to select a
 context in the current profile.
 With no selection, `KUBECONFIG=/dev/null` prevents fallback to a shared default
 config. Selecting a context sets `KUBECONFIG` to its source file.
@@ -322,9 +329,9 @@ check. KCM does not wrap every client invocation with a timeout gate.
 
 `kcm status` shows a formatted session summary, including the profile directory
 and any expiry time. Terminal output uses color; redirected output and `NO_COLOR`
-omit color codes. A fresh local shell has no context selected, so status displays
-**Not selected** instead of `/dev/null`. Select a local context with `kcm context`
-to see its actual kubeconfig path. Namespace changes affect other shells using
+omit color codes. A fresh shell shows the selected local context and its actual
+kubeconfig path. If no eligible local context exists, discovery failed, or you
+explicitly cleared selection, status shows **Not selected** instead of `/dev/null`. Namespace changes affect other shells using
 the same context in that source file.
 
 Use these commands when you need just a value for a script:
